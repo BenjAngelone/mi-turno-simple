@@ -1,0 +1,11 @@
+{
+  "name": "mi-turno-simple",
+  "private": true,
+  "type": "module",
+  "description": "Turnos online para barberías: una app, un link por negocio.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

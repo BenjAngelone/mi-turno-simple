@@ -1,0 +1,19 @@
+{
+  "sitio": "https://miturnosimple.com",
+  "negocios": [
+    {
+      "slug": "tijeranegra",
+      "nombre": "Tijera Negra",
+      "rubro": "Barbería",
+      "dueno": "Tomás",
+      "direccion": "Av. Sáenz Peña 196, X5105 Villa Allende, Córdoba",
+      "direccionCorta": "Av. Sáenz Peña 196 · Villa Allende",
+      "maps": "https://maps.app.goo.gl/mTmraLCewuN8GtbZ6",
+      "whatsapp": "5493517584779",
+      "duracion": 45,
+      "precio": 9000,
+      "franjas": { "manana": ["09:00", "13:30"], "tarde": ["16:00", "20:30"] },
+      "semana": { "lun": "cerrado", "mar": "tarde", "mie": "ambas", "jue": "manana", "vie": "ambas", "sab": "ambas", "dom": "cerrado" }
+    }
+  ]
+}

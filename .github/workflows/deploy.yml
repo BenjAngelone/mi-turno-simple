@@ -1,0 +1,96 @@
+# Arma el sitio y lo publica en el servidor por SSH.
+#
+# - Cada push a main: valida negocios.json, arma dist/ y lo sube.
+# - En pull requests: solo valida y arma (no publica).
+# - Si todavía no están cargados los secrets del servidor, arma igual y
+#   saltea la publicación con un aviso (el run queda en verde).
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   DEPLOY_HOST         IP o dominio del servidor
+#   DEPLOY_USER         usuario SSH
+#   DEPLOY_SSH_KEY      clave privada (la pública va en ~/.ssh/authorized_keys del servidor)
+#   DEPLOY_PATH         carpeta que sirve nginx, ej: /var/www/miturnosimple
+#   DEPLOY_PORT         opcional, por defecto 22
+#   DEPLOY_KNOWN_HOSTS  opcional, salida de `ssh-keyscan <host>`; si falta se hace keyscan en el momento
+#
+# Ver docs/DEPLOY.md.
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validar negocios.json y armar dist/
+        run: node scripts/build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      SSH_USER: ${{ secrets.DEPLOY_USER }}
+      KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      TARGET: ${{ secrets.DEPLOY_PATH }}
+      PORT: ${{ secrets.DEPLOY_PORT }}
+      KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: ¿Está configurado el servidor?
+        id: check
+        run: |
+          if [ -z "$HOST" ] || [ -z "$SSH_USER" ] || [ -z "$KEY" ] || [ -z "$TARGET" ]; then
+            echo "::notice::Faltan secrets DEPLOY_*: se armó el sitio pero no se publicó. Ver docs/DEPLOY.md."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          name: dist
+          path: dist
+
+      - name: Preparar SSH
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN" ]; then
+            printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "${PORT:-22}" -H "$HOST" > ~/.ssh/known_hosts
+          fi
+
+      - name: Subir dist/ al servidor
+        if: steps.check.outputs.ok == 'true'
+        # --delete borra en el servidor lo que ya no está en dist/:
+        # DEPLOY_PATH tiene que ser una carpeta exclusiva para este sitio.
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p ${PORT:-22}" \
+            dist/ "$SSH_USER@$HOST:$TARGET/"
+          echo "::notice::Publicado en $TARGET"

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>
+    // /negocio sin barra final rompe las rutas relativas: la agregamos.
+    if (location.protocol !== 'file:' && !location.pathname.endsWith('/') && !location.pathname.endsWith('.html')) {
+      location.replace(location.pathname + '/' + location.search + location.hash);
+    }
+  </script>
+  <title>%TITLE%</title>
+  <meta name="description" content="%DESC%">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="%TITLE%">
+  <meta property="og:description" content="%DESC%">
+%OG_EXTRA%
+  <meta name="theme-color" content="#1C1A17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="%ICONS%/icon-192.png">
+  <link rel="apple-touch-icon" href="%ICONS%/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="%SHORT%">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Oswald:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../assets/styles.css?v=%V%">
+</head>
+<body>
+  <div id="app" class="app"></div>
+  <div id="overlay"></div>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <svg class="grain" aria-hidden="true"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .11  0 0 0 0 .09  0 0 0 0 .06  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  <noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
+  <script>
+    window.__NEGOCIO__ = %NEGOCIO_JSON%;
+    // Abierto con doble clic (file://): los módulos JS no cargan. Avisamos en vez de dejar la pantalla en blanco.
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML = '<main style="padding:32px 24px;font-family:Inter,system-ui,sans-serif"><h1 style="font-size:26px">Abrila desde un servidor</h1><p style="font-size:15px;line-height:1.45;color:#4A443B">No funciona abriendo el archivo con doble clic. Corré <b>npm run dev</b> y entrá a <b>http://localhost:8000</b>.</p></main>';
+    }
+  </script>
+  <script type="module" src="../assets/app.js?v=%V%"></script>
+</body>
+</html>
